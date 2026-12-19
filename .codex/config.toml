@@ -1,0 +1,4 @@
+[mcp_servers.magpie]
+# magpie: points at magpie's local gateway; Disconnect in magpie or `magpie uninstall` undoes it, or remove this entry and pick another model
+url = "http://127.0.0.1:3425/mcp/magpie/hub/codex~669b1c95c92d"
+startup_timeout_sec = 50

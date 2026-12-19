@@ -1,0 +1,162 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5128842739266853174
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4224189474339562097}
+  - component: {fileID: 1445194974101665970}
+  m_Layer: 0
+  m_Name: PonyMagicHarmony
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4224189474339562097
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5128842739266853174}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 8251428299966474091}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1445194974101665970
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5128842739266853174}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d3e121c7198939199d3ec37d97a5723, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PonyMagicEdgeEffect
+  targetRoot: {fileID: 8251428299966474091}
+  targetMeshFilter: {fileID: 0}
+  targetRenderer: {fileID: 0}
+  includeChildMeshes: 1
+  explicitSingleTarget: 0
+  shaderOverride: {fileID: 4800000, guid: b60c4ee65c8ee734483d25a51c3ba9c6, type: 3}
+  materialTemplate: {fileID: 2100000, guid: b4d8e29860e621c0eb98952b2cef31d6, type: 2}
+  autoFindTarget: 1
+  useTargetMesh: 1
+  renderMode: 0
+  screenShaderOverride: {fileID: 4800000, guid: 3966098e1f634234fa47694d082c27c9,
+    type: 3}
+  screenMaterialTemplate: {fileID: 2100000, guid: c3d36b52e575220989a73727a99b9fa7,
+    type: 2}
+  maskShaderOverride: {fileID: 4800000, guid: 3966098e1f634234fa47694d082c27c9, type: 3}
+  maskMaterialTemplate: {fileID: 2100000, guid: c3d36b52e575220989a73727a99b9fa7,
+    type: 2}
+  billboardShaderOverride: {fileID: 4800000, guid: b90d009f2224e09d597cd197df8ebe71,
+    type: 3}
+  billboardMaterialTemplate: {fileID: 2100000, guid: a5d982cff5f5de9c9bf58913480b028b,
+    type: 2}
+  useRoBorgGlow: 1
+  roBorgTransformShader: {fileID: 4800000, guid: 3985d90d0e3480540b5abceed76dca31,
+    type: 3}
+  roBorgGlowShader: {fileID: 4800000, guid: 4a850c8e663a443ba0afa77165f8de79, type: 3}
+  roBorgBridgeShader: {fileID: 4800000, guid: 56d8224cf43f4e309f8df1b7f8a82073, type: 3}
+  magicColor: {r: 0.58, g: 0.22, b: 1, a: 1}
+  hotColor: {r: 0.96, g: 0.72, b: 1, a: 1}
+  intensity: 2.2
+  edgeWidth: 0.03
+  speed: 0.85
+  noiseScale: 5.8
+  breakup: 0.4
+  filamentWidth: 0.042
+  spill: 0.24
+  opacity: 1
+  seed: 0
+  layerCount: 3
+  layerExpansion: 1.065
+  layerIntensityFalloff: 0.34
+  screenEdgeWidth: 0.032
+  screenEdgeSoftness: 0.024
+  screenNoiseScale: 6.2
+  screenBreakup: 0.42
+  screenFilamentDensity: 6
+  screenFilamentWidth: 0.042
+  billboardSpill: 0.05
+  billboardCount: 0
+  billboardSize: 0.07
+  maskDepthBias: 0.0005
+  bodyOpacity: 0.28
+  bodyIntensity: 0.35
+--- !u!1001 &8251428299896424042
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4224189474339562097}
+    m_Modifications:
+    - target: {fileID: 100000000, guid: d4cab80ddee1fde64eccb27a2acb66bb, type: 3}
+      propertyPath: m_Name
+      value: ElementsOfHarmony
+      objectReference: {fileID: 0}
+    - target: {fileID: 100000001, guid: d4cab80ddee1fde64eccb27a2acb66bb, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 100000001, guid: d4cab80ddee1fde64eccb27a2acb66bb, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 100000001, guid: d4cab80ddee1fde64eccb27a2acb66bb, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 100000001, guid: d4cab80ddee1fde64eccb27a2acb66bb, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 100000001, guid: d4cab80ddee1fde64eccb27a2acb66bb, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 100000001, guid: d4cab80ddee1fde64eccb27a2acb66bb, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 100000001, guid: d4cab80ddee1fde64eccb27a2acb66bb, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 100000001, guid: d4cab80ddee1fde64eccb27a2acb66bb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 100000001, guid: d4cab80ddee1fde64eccb27a2acb66bb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 100000001, guid: d4cab80ddee1fde64eccb27a2acb66bb, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: d4cab80ddee1fde64eccb27a2acb66bb, type: 3}
+--- !u!4 &8251428299966474091 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 100000001, guid: d4cab80ddee1fde64eccb27a2acb66bb,
+    type: 3}
+  m_PrefabInstance: {fileID: 8251428299896424042}
+  m_PrefabAsset: {fileID: 0}
