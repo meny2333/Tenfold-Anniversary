@@ -1,0 +1,6 @@
+Controlled Player.StartGame and Turn, captureRate=60
+Start (0.000, 0.000, 0.000) t=0.0000
+Playing t=0.000 audio=0.021 pos=(0.00, 0.00, 0.00) turns=0 gems=0 crowns=0 lit=0 acts=0
+Playing t=1.017 audio=0.235 pos=(9.76, 0.00, 0.00) turns=0 gems=0 crowns=0 lit=0 acts=0
+First turn omitted: Died t=1.41667 position=(13.600, 0.000, 0.000) contact=Snow ledge
+exit=0 errors=0 frames=0
