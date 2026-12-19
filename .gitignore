@@ -75,6 +75,3 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 .DS_Store
 
-# Tenfold delivery artifacts (videos, screenshots, score packages)
-/Tenfold-*/
-!/Tenfold-Anniversary/

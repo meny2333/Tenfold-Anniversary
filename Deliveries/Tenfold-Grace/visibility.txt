@@ -1,0 +1,3 @@
+frames 5522 player samples 5400 min red px 0 median red px 1891.0 max video offset s 0.010200
+frames with <35 red pixels 42 (whiteout flash frames only)
+turns 228 first & last (1, 38, 1.26667) (228, 5326, 177.52360)

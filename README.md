@@ -8,7 +8,7 @@
 
 - 关卡：`Assets/Levels/Tenfold/`（场景 `Tenfold.unity`，含 `Editor/` 下的构建/评审脚本、Haru 系列素材、材质、Shader、音频）
 - 工具：`Tools/Tenfold/`（曲谱/MIDI 生成脚本、Transcription.md、Loong 墨迹生成等）
-- 交付物：根目录下的 `Tenfold-*/` 目录（各轮视频、截图、曲谱包；`Tenfold-Final-20261219` 为最终交付）
+- 交付物：`Deliveries/` 下的 `Tenfold-*` 目录（各轮视频、截图、曲谱包；`Tenfold-Final-20261219` 为最终交付）
 
 工程骨架（`Assets/#Template`、`Assets/Plugins`、`Assets/Resources`、`Packages`、`ProjectSettings`）与原模板保持一致，所以场景中引用的模板脚本与预制体（Player、CameraFollower、KeyBoardManager、Jump、KillPlayer、Gem、CrownCheckpoint、Pyramid、MainPlayer.mat、Default.lighting 等）无需改动即可使用。
 
@@ -27,4 +27,4 @@
 ## 注意
 
 - `Assets/Levels/Tenfold/TenfoldPost.asset` 中若干 PostProcessing profile 引用的 GUID 在原模板里也不存在（历史遗留），不影响打开；后续迭代时可重新指定。
-- `Tenfold-*/` 交付物目录体积较大（其中 `Tenfold-Final-20261219` 含 1080p60 成片），已加入 `.gitignore`，未纳入版本库。
+- `Deliveries/` 交付物目录共约 2.2G，已纳入版本库；其中 7 个原视频（单个 100–251 MB）超过 GitHub 100 MB 文件限制，已无损分段为 `<名称>.partNN.mp4`（每段 ≤ 41 MB），拼接即可还原：`cat Decade.part*.mp4 > Decade.mp4`。
