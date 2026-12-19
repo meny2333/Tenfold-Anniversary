@@ -1,0 +1,6 @@
+frames 5522 player samples 5400 min red px 221 median red px 599.0 max distance to red px (<18 only): 4.123105625617661 max video offset s 0.010199999999997544
+frames with <35 red pixels 0 no red pixels 0
+intervals <35 []
+frame # & center (10 lowest red-pixel samples) [(2889, 377, 318), (2207, 440, 299), (2890, 376, 318), (2208, 435, 299), (3771, 486, 307), (977, 391, 311), (2888, 379, 318), (2206, 445, 300), (3770, 482, 307), (160, 447, 328)]
+x 336 554 y 278 380
+turns 268 first & last (1, 38, 1.26667) (268, 5326, 177.5236) max delay to frame after direction change s 0.04990000000000805
