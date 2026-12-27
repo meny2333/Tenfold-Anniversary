@@ -75,3 +75,6 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 .DS_Store
 
+
+# Single-file WebGL output (GitHub Actions artifact)
+/dist/

@@ -1,0 +1,81 @@
+name: Build WebGL single HTML
+
+# Builds Assets/Levels/Tenfold/Tenfold.unity as an uncompressed Unity WebGL
+# player and packs the whole build into one self-contained HTML file
+# (dist/index.html) that is uploaded as a workflow artifact.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   UNITY_EMAIL / UNITY_PASSWORD  - Unity account used to activate the license
+#   UNITY_LICENSE                 - OR a .ulf license file content (Pro/Plus)
+#   UNITY_SERIAL                  - OR a Pro/Plus serial (with email/password)
+# Without at least one license set the build job will fail at activation.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/webgl-single.yml'
+      - 'Tools/WebGL/**'
+      - 'Assets/Levels/Tenfold/**'
+      - 'ProjectSettings/**'
+      - 'Packages/**'
+
+concurrency:
+  group: webgl-single-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  webgl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Drop delivery videos (not needed for the build)
+        run: rm -rf Deliveries
+
+      - name: Free runner disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: true
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: false
+          docker-images: false
+          swap-storage: false
+
+      - name: Build WebGL (Unity 6000.3.23f1, uncompressed)
+        uses: game-ci/unity-builder@v4.8.2
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          targetPlatform: WebGL
+          unityVersion: 6000.3.23f1
+          buildMethod: Tenfold.TenfoldWebBuild.BuildWeb
+          projectPath: .
+          buildsPath: Build
+          allowDirtyBuild: true
+
+      - name: Pack Build/WebGL into a single HTML
+        run: |
+          python3 Tools/WebGL/bundle_single_html.py Build/WebGL dist/index.html
+          ls -la dist
+
+      - name: Upload single HTML
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tenfold-WebGL-single-html
+          path: dist/index.html
+          retention-days: 14
+          compression-level: 0
