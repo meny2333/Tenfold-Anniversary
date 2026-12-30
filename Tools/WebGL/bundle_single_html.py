@@ -49,6 +49,11 @@ def b64_file(path: Path) -> str:
     return base64.b64encode(path.read_bytes()).decode("ascii")
 
 
+def data_uri(path: Path) -> str:
+    mime = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
+
 def inline_css(html: str, src: Path) -> str:
     def repl(m):
         href = m.group(1)
@@ -56,6 +61,18 @@ def inline_css(html: str, src: Path) -> str:
         if not p.is_file():
             return m.group(0)
         css = p.read_text(encoding="utf-8", errors="replace")
+
+        # inline url(...) references relative to the stylesheet
+        def url_repl(um):
+            ref = um.group(1).strip().strip("'\"")
+            if ref.startswith(("data:", "http:", "https:", "//", "#")):
+                return um.group(0)
+            up = (p.parent / ref).resolve()
+            if up.is_file():
+                return f'url("{data_uri(up)}")'
+            return um.group(0)
+
+        css = re.sub(r"url\(([^)]+)\)", url_repl, css)
         return f"<style>\n{css}\n</style>"
 
     return re.sub(
@@ -110,20 +127,41 @@ def main() -> None:
         assets[key] = (url_name, path, mime)
         html = html[: m.start()] + f"{m.group(1)}@@TENFOLD_EMBED:{key}@@" + html[m.end():]
 
-    # ---- loader script -> inline ----
+    # ---- loader script ----
+    # Two template styles exist:
+    #   (a) <script src="Build/WebGL.loader.js"></script>            (older)
+    #   (b) var loaderUrl = buildUrl + "/WebGL.loader.js";
+    #       script.src = loaderUrl; script.onload = () => {...};   (Unity 6 default)
+    # For (a) the loader code is inlined directly; for (b) the assignment is
+    # redirected to a blob: URL created from the embedded loader bytes, so the
+    # template's own dynamic-loading + onload code keeps working offline.
     loader_re = re.compile(
         r'<script\b[^>]*\bsrc=["\']([^"\']*loader\.js)["\'][^>]*>\s*</script>', re.I
     )
     lm = loader_re.search(html)
-    if not lm:
-        die("loader <script src=...loader.js> tag not found in index.html")
-    loader_path = src / lm.group(1)
-    if not loader_path.is_file():
-        die(f"loader {loader_path} not found")
-    loader_code = loader_path.read_text(encoding="utf-8")
-    if "</script" in loader_code.lower():
-        die("loader code contains </script>; cannot inline safely")
-    html = html[: lm.start()] + "<script>\n" + loader_code + "\n</script>" + html[lm.end():]
+    loader_entry = None  # (name, mime, b64) to add to EMBED
+    if lm:
+        loader_path = src / lm.group(1)
+        if not loader_path.is_file():
+            die(f"loader {loader_path} not found")
+        loader_code = loader_path.read_text(encoding="utf-8")
+        if "</script" in loader_code.lower():
+            die("loader code contains </script>; cannot inline safely")
+        html = html[: lm.start()] + "<script>\n" + loader_code + "\n</script>" + html[lm.end():]
+    else:
+        am = re.search(
+            r'([A-Za-z_$][\w$]*\s*=\s*)([^;\n]*["\'][^"\'\n]*loader\.js["\'][^;\n]*)', html
+        )
+        if not am:
+            die(
+                "no loader reference found in index.html (neither <script src=...loader.js> "
+                "nor a '= ... loader.js' assignment). First 800 chars:\n" + html[:800]
+            )
+        loader_path = resolve_build_file(src, am.group(2))
+        loader_b64 = b64_file(loader_path)
+        loader_name = f"./{loader_path.relative_to(src).as_posix()}"
+        html = html[: am.start(2)] + "@@TENFOLD_EMBED:loaderUrl@@" + html[am.end(2):]
+        loader_entry = (loader_name, "text/javascript", loader_b64)
 
     html = inline_css(html, src)
     html = inline_favicon(html, src)
@@ -135,21 +173,21 @@ def main() -> None:
         b64 = b64_file(path)
         total_embedded += len(b64)
         entries.append((key, name, mime, b64))
+    if loader_entry is not None:
+        name, mime, b64 = loader_entry
+        total_embedded += len(b64)
+        entries.append(("loaderUrl", name, mime, b64))
 
     js_entries = ",\n".join(
         f'    {key}: {{ name: "{name}", type: "{mime}", b64: "{b64}" }}' for key, name, mime, b64 in entries
     )
+    has_loader_blob = loader_entry is not None
     shim = f"""
 <script>
 /* --- embedded Unity WebGL assets (single-file bundle) --- */
 (function () {{
   var EMBED = {{
 {js_entries}
-  }};
-  window.__TENFOLD_EMBED__ = {{
-    dataUrl: EMBED.dataUrl.name,
-    frameworkUrl: EMBED.frameworkUrl.name,
-    codeUrl: EMBED.codeUrl.name
   }};
   var blobs = {{}};
   function blobFor(key) {{
@@ -162,14 +200,34 @@ def main() -> None:
     }}
     return blobs[key];
   }}
-  // map both the relative path and its absolute URL to an embed key
+  window.__TENFOLD_EMBED__ = {{
+    dataUrl: EMBED.dataUrl.name,
+    frameworkUrl: EMBED.frameworkUrl.name,
+    codeUrl: EMBED.codeUrl.name{',\n    loaderUrl: URL.createObjectURL(blobFor("loaderUrl"))' if has_loader_blob else ''}
+  }};
+  var FETCH_KEYS = ["dataUrl", "frameworkUrl", "codeUrl"];
+  // map the relative path and its absolute URL to an embed key
   var lookup = {{}};
-  ["dataUrl", "frameworkUrl", "codeUrl"].forEach(function (key) {{
-    var e = EMBED[key];
-    var name = e.name || "";
+  FETCH_KEYS.forEach(function (key) {{
+    var name = EMBED[key].name || "";
     lookup[name] = key;
     try {{ lookup[new URL(name, document.baseURI).href] = key; }} catch (_) {{}}
   }});
+  function findKey(url) {{
+    if (lookup[url]) return lookup[url];
+    var clean = url.split("?")[0].split("#")[0];
+    if (lookup[clean]) return lookup[clean];
+    try {{
+      var abs = new URL(url, document.baseURI).href;
+      if (lookup[abs]) return lookup[abs];
+    }} catch (_) {{}}
+    // blob:/resolved variants (e.g. when the loader's scriptDirectory is the blob URL)
+    for (var i = 0; i < FETCH_KEYS.length; i++) {{
+      var k = FETCH_KEYS[i], n = EMBED[k].name;
+      if (clean.length >= n.length && clean.indexOf(n, clean.length - n.length) !== -1) return k;
+    }}
+    return null;
+  }}
   function resolveUrl(input) {{
     if (typeof input === "string") return input;
     if (input && typeof input.url === "string") return input.url;
@@ -178,17 +236,12 @@ def main() -> None:
   var origFetch = window.fetch ? window.fetch.bind(window) : null;
   window.fetch = function (input, init) {{
     var url = resolveUrl(input);
-    var key = lookup[url];
-    if (!key) {{
-      try {{
-        var abs = new URL(url, document.baseURI).href;
-        key = lookup[abs] || lookup[abs.split("?")[0].split("#")[0]];
-      }} catch (_) {{}}
-    }}
+    var key = findKey(url);
     if (key) {{
-      return Promise.resolve(new Response(blobFor(key), {{
+      var blob = blobFor(key);
+      return Promise.resolve(new Response(blob, {{
         status: 200,
-        headers: {{ "Content-Type": EMBED[key].type, "Content-Length": String(blobFor(key).size) }}
+        headers: {{ "Content-Type": EMBED[key].type, "Content-Length": String(blob.size) }}
       }}));
     }}
     return origFetch ? origFetch(input, init) : Promise.reject(new Error("fetch unavailable for " + url));
@@ -207,7 +260,7 @@ def main() -> None:
     else:
         die("could not find <body> or </head> to inject the embed shim")
 
-    for key in ("dataUrl", "frameworkUrl", "codeUrl"):
+    for key in ("dataUrl", "frameworkUrl", "codeUrl", "loaderUrl"):
         html = html.replace(f"@@TENFOLD_EMBED:{key}@@", f"__TENFOLD_EMBED__.{key}")
     if "@@TENFOLD_EMBED:" in html:
         die("unreplaced config placeholder remains")
