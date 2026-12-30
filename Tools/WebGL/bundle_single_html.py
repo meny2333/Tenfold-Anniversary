@@ -202,7 +202,9 @@ def main() -> None:
   }}
   window.__TENFOLD_EMBED__ = {{
     dataUrl: EMBED.dataUrl.name,
-    frameworkUrl: EMBED.frameworkUrl.name,
+    // the Unity loader pulls framework.js in with a <script src=...> tag,
+    // so it has to be a real URL: serve it from a blob
+    frameworkUrl: URL.createObjectURL(blobFor("frameworkUrl")),
     codeUrl: EMBED.codeUrl.name{',\n    loaderUrl: URL.createObjectURL(blobFor("loaderUrl"))' if has_loader_blob else ''}
   }};
   var FETCH_KEYS = ["dataUrl", "frameworkUrl", "codeUrl"];
