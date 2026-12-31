@@ -78,3 +78,25 @@ jobs:
           path: dist/index.html
           retention-days: 14
           compression-level: 0
+
+      - name: Build Toy package (index.html + payload/)
+        run: |
+          python3 Tools/WebGL/bundle_toy_dir.py Build/WebGL dist-toy
+          (cd dist-toy && zip -qr ../Tenfold-Toy.zip .)
+          ls -la Tenfold-Toy.zip dist-toy dist-toy/payload
+
+      - name: Upload Toy package (zip)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tenfold-Toy
+          path: Tenfold-Toy.zip
+          retention-days: 14
+          compression-level: 0
+
+      - name: Upload Toy package (folder)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tenfold-Toy-folder
+          path: dist-toy/**
+          retention-days: 14
+          compression-level: 0
