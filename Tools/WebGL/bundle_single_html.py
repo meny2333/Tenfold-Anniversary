@@ -16,6 +16,7 @@ what TenfoldWebBuild.BuildWeb produces.
 """
 
 import base64
+import gzip
 import mimetypes
 import re
 import sys
@@ -167,45 +168,87 @@ def main() -> None:
     html = inline_favicon(html, src)
 
     # ---- embed data + fetch shim (must run before createUnityInstance is called) ----
+    # data and wasm are fetched through our async fetch shim, so they can be
+    # gzip-compressed and inflated in the browser with DecompressionStream.
+    # loader.js / framework.js are needed as blob URLs synchronously at page
+    # start and are tiny (~0.5 MB), so they stay uncompressed.
+    ASYNC_GZIP_KEYS = ("dataUrl", "codeUrl")
     entries = []
-    total_embedded = 0
+    raw_total = 0
+    stored_total = 0
     for key, (name, path, mime) in assets.items():
-        b64 = b64_file(path)
-        total_embedded += len(b64)
-        entries.append((key, name, mime, b64))
+        raw = path.read_bytes()
+        raw_total += len(raw)
+        if key in ASYNC_GZIP_KEYS:
+            payload = gzip.compress(raw, compresslevel=9, mtime=0)
+            enc = "gzip"
+        else:
+            payload = raw
+            enc = ""
+        b64 = base64.b64encode(payload).decode("ascii")
+        stored_total += len(b64)
+        entries.append((key, name, mime, enc, b64))
     if loader_entry is not None:
         name, mime, b64 = loader_entry
-        total_embedded += len(b64)
-        entries.append(("loaderUrl", name, mime, b64))
+        raw_total += len(base64.b64decode(b64))
+        stored_total += len(b64)
+        entries.append(("loaderUrl", name, mime, "", b64))
 
-    js_entries = ",\n".join(
-        f'    {key}: {{ name: "{name}", type: "{mime}", b64: "{b64}" }}' for key, name, mime, b64 in entries
-    )
+    def js_entry(key, name, mime, enc, b64):
+        enc_part = f', enc: "{enc}"' if enc else ""
+        return f'    {key}: {{ name: "{name}", type: "{mime}"{enc_part}, b64: "{b64}" }}'
+
+    js_entries = ",\n".join(js_entry(*e) for e in entries)
     has_loader_blob = loader_entry is not None
     shim = f"""
 <script>
-/* --- embedded Unity WebGL assets (single-file bundle) --- */
+/* --- embedded Unity WebGL assets (single-file bundle; data/wasm gzip-compressed) --- */
 (function () {{
   var EMBED = {{
 {js_entries}
   }};
-  var blobs = {{}};
-  function blobFor(key) {{
-    if (!blobs[key]) {{
+  var rawBlobs = {{}};
+  var pending = {{}};
+  function bytesOf(e) {{
+    var bin = atob(e.b64);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }}
+  // synchronous blob, only for entries stored uncompressed (loader.js, framework.js)
+  function rawBlobFor(key) {{
+    if (!rawBlobs[key]) {{
       var e = EMBED[key];
-      var bin = atob(e.b64);
-      var bytes = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      blobs[key] = new Blob([bytes], {{ type: e.type }});
+      rawBlobs[key] = new Blob([bytesOf(e)], {{ type: e.type }});
     }}
-    return blobs[key];
+    return rawBlobs[key];
+  }}
+  // async blob: inflates gzip entries with DecompressionStream (Chrome 80+, Firefox 113+, Safari 16.4+)
+  function blobFor(key) {{
+    if (!pending[key]) {{
+      var e = EMBED[key];
+      var bytes = bytesOf(e);
+      if (e.enc === "gzip") {{
+        if (typeof DecompressionStream === "undefined") {{
+          return Promise.reject(new Error(
+            "This browser is too old to inflate the embedded Unity WebGL data (DecompressionStream is missing). " +
+            "Please use a current Chrome, Edge, Firefox or Safari."));
+        }}
+        pending[key] = new Response(
+          new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))
+        ).blob();
+      }} else {{
+        pending[key] = Promise.resolve(new Blob([bytes], {{ type: e.type }}));
+      }}
+    }}
+    return pending[key];
   }}
   window.__TENFOLD_EMBED__ = {{
     dataUrl: EMBED.dataUrl.name,
     // the Unity loader pulls framework.js in with a <script src=...> tag,
     // so it has to be a real URL: serve it from a blob
-    frameworkUrl: URL.createObjectURL(blobFor("frameworkUrl")),
-    codeUrl: EMBED.codeUrl.name{',\n    loaderUrl: URL.createObjectURL(blobFor("loaderUrl"))' if has_loader_blob else ''}
+    frameworkUrl: URL.createObjectURL(rawBlobFor("frameworkUrl")),
+    codeUrl: EMBED.codeUrl.name{',\n    loaderUrl: URL.createObjectURL(rawBlobFor("loaderUrl"))' if has_loader_blob else ''}
   }};
   var FETCH_KEYS = ["dataUrl", "frameworkUrl", "codeUrl"];
   // map the relative path and its absolute URL to an embed key
@@ -240,11 +283,12 @@ def main() -> None:
     var url = resolveUrl(input);
     var key = findKey(url);
     if (key) {{
-      var blob = blobFor(key);
-      return Promise.resolve(new Response(blob, {{
-        status: 200,
-        headers: {{ "Content-Type": EMBED[key].type, "Content-Length": String(blob.size) }}
-      }}));
+      return blobFor(key).then(function (blob) {{
+        return new Response(blob, {{
+          status: 200,
+          headers: {{ "Content-Type": EMBED[key].type, "Content-Length": String(blob.size) }}
+        }});
+      }});
     }}
     return origFetch ? origFetch(input, init) : Promise.reject(new Error("fetch unavailable for " + url));
   }};
@@ -270,7 +314,8 @@ def main() -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     print(
-        f"[bundle] wrote {out} ({out.stat().st_size / 1e6:.1f} MB, embedded {total_embedded / 1e6:.1f} MB base64)"
+        f"[bundle] wrote {out} ({out.stat().st_size / 1e6:.1f} MB; assets raw {raw_total / 1e6:.1f} MB -> "
+        f"embedded {stored_total / 1e6:.1f} MB base64, data/wasm gzip-compressed)"
     )
 
 
